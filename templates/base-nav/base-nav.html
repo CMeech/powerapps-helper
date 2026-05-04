@@ -28,8 +28,10 @@
                 <a href="/dashboard" class="text-xl font-bold">PowerApps Helper</a>
             </div>
             <div class="flex-none gap-2">
+                {% if g.user_profile %}
                 <span class="badge badge-ghost">{{ g.user_profile.role }}</span>
                 <a href="/auth/logout" class="btn btn-ghost btn-sm">Logout</a>
+                {% endif %}
             </div>
         </nav>
 

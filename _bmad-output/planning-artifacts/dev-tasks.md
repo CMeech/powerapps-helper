@@ -32,7 +32,7 @@ After cloning film-zone as the starting point, remove all domain-specific code a
 
 ---
 
-## Task 2: Project Setup (new dependencies + base template)
+## Task 2: Project Setup (new dependencies + base template) ✅
 
 Add powerapps-helper-specific dependencies and set up the base UI.
 

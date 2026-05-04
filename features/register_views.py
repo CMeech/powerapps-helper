@@ -15,6 +15,12 @@ def register_views(app: Flask):
         def index():
             return redirect('/dashboard')
 
+        # Temporary: test page for CodeMirror (remove after Task 2)
+        @app.route('/test/editor')
+        def test_editor():
+            from flask import render_template
+            return render_template('test/editor-test.html')
+
         logger.info("Views registered successfully")
     except Exception as e:
         logger.fatal(f"Failed to register views: {e}")

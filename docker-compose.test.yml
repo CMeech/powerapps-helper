@@ -12,6 +12,7 @@ services:
     volumes:
       - .:/app
       - sqlite-test-data:/app/stats-data/stats-test.db
+    entrypoint: []
     command: pytest
 
 volumes:
