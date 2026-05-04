@@ -109,7 +109,7 @@ Student submits code with context using CodeMirror editor.
 
 ---
 
-## Task 7: Submission List
+## Task 7: Submission List ✅
 
 View all submissions with status badges.
 

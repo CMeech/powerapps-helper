@@ -13,12 +13,22 @@ def apply_schema():
             filepath = os.path.join(migrations_dir, filename)
             with open(filepath) as f:
                 sql = f.read()
-            # Extract only the "migrate:up" portion
             if '-- migrate:up' in sql:
                 up_sql = sql.split('-- migrate:up')[1]
                 if '-- migrate:down' in up_sql:
                     up_sql = up_sql.split('-- migrate:down')[0]
                 conn.executescript(up_sql)
+    conn.close()
+
+
+def clean_tables():
+    """Delete all data from tables."""
+    conn = get_connection()
+    conn.execute("DELETE FROM remarks")
+    conn.execute("DELETE FROM annotations")
+    conn.execute("DELETE FROM versions")
+    conn.execute("DELETE FROM submissions")
+    conn.commit()
     conn.close()
 
 
@@ -30,6 +40,7 @@ def app():
 
     with app.app_context():
         apply_schema()
+        clean_tables()
 
     yield app
 
