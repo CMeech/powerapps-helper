@@ -11,7 +11,7 @@ Flat list of implementation tasks in dependency order. Each task is self-contain
 
 ---
 
-## Task 1: Repo Cleanup (from film-zone clone)
+## Task 1: Repo Cleanup (from film-zone clone) ✅
 
 After cloning film-zone as the starting point, remove all domain-specific code and rename artifacts to fit powerapps-helper.
 
