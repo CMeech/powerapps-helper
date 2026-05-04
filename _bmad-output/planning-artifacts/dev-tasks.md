@@ -192,7 +192,7 @@ Student resubmits improved code after feedback.
 
 ---
 
-## Task 12: Version History
+## Task 12: Version History ✅
 
 View all versions of a submission and navigate between them.
 

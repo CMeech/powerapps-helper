@@ -32,7 +32,7 @@ def clean_tables():
     conn.close()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture()
 def app():
     app = create_app()
     app.config['TESTING'] = True
@@ -45,7 +45,7 @@ def app():
     yield app
 
 
-@pytest.fixture()
+@pytest.fixture(autouse=True)
 def client(app):
     with app.test_client() as client:
         yield client

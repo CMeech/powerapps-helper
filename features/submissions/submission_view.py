@@ -5,7 +5,7 @@ from libs.security.rate_limit import limiter
 from features.submissions.submission_repository import (
     create_submission, create_version, get_submissions,
     get_submission, get_latest_version, get_version_by_num, get_version_count,
-    get_annotations_for_version, get_remarks_for_submission,
+    get_all_versions, get_annotations_for_version, get_remarks_for_submission,
     update_submission_status
 )
 
@@ -31,12 +31,20 @@ def view(submission_id):
     if profile.role == 'student' and submission['role'] != 'student':
         abort(403)
 
-    version = get_latest_version(submission_id)
+    versions = get_all_versions(submission_id)
+    version_num = request.args.get('v', type=int)
+    if version_num:
+        version = get_version_by_num(submission_id, version_num)
+        if not version:
+            abort(404)
+    else:
+        version = versions[0] if versions else None
+
     annotations = get_annotations_for_version(version['id']) if version else []
     remarks = get_remarks_for_submission(submission_id)
 
     return render_template('submissions/detail.html',
-                           submission=submission, version=version,
+                           submission=submission, version=version, versions=versions,
                            annotations=annotations, remarks=remarks)
 
 

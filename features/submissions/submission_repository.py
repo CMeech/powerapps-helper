@@ -91,6 +91,17 @@ def get_version_count(submission_id):
     return row[0]
 
 
+def get_all_versions(submission_id):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    rows = conn.execute(
+        "SELECT * FROM versions WHERE submission_id = ? ORDER BY version_num DESC",
+        (submission_id,)
+    ).fetchall()
+    conn.close()
+    return rows
+
+
 def get_annotations_for_version(version_id):
     conn = get_connection()
     conn.row_factory = _dict_factory
