@@ -81,6 +81,16 @@ def get_version_by_num(submission_id, version_num):
     return row
 
 
+def get_version_count(submission_id):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT COUNT(*) FROM versions WHERE submission_id = ?",
+        (submission_id,)
+    ).fetchone()
+    conn.close()
+    return row[0]
+
+
 def get_annotations_for_version(version_id):
     conn = get_connection()
     conn.row_factory = _dict_factory

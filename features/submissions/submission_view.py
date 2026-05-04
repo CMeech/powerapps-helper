@@ -4,8 +4,9 @@ from libs.context.user_context import get_user_profile
 from libs.security.rate_limit import limiter
 from features.submissions.submission_repository import (
     create_submission, create_version, get_submissions,
-    get_submission, get_latest_version, get_version_by_num,
-    get_annotations_for_version, get_remarks_for_submission
+    get_submission, get_latest_version, get_version_by_num, get_version_count,
+    get_annotations_for_version, get_remarks_for_submission,
+    update_submission_status
 )
 
 submissions_bp = Blueprint('submissions', __name__)
@@ -69,6 +70,52 @@ def create():
 
     flash('Submission created')
     return redirect('/submissions')
+
+
+@submissions_bp.route('/<int:submission_id>/resubmit', methods=['GET'])
+@require_auth
+def resubmit_form(submission_id):
+    profile = get_user_profile()
+    submission = get_submission(submission_id)
+    if not submission:
+        abort(404)
+    if profile.role != 'student':
+        abort(403)
+    if submission['status'] != 'needs_revision':
+        flash('Resubmission not available')
+        return redirect(f'/submissions/{submission_id}')
+
+    version = get_latest_version(submission_id)
+    return render_template('submissions/resubmit.html', submission=submission, version=version)
+
+
+@submissions_bp.route('/<int:submission_id>/resubmit', methods=['POST'])
+@require_auth
+def resubmit(submission_id):
+    profile = get_user_profile()
+    submission = get_submission(submission_id)
+    if not submission:
+        abort(404)
+    if profile.role != 'student':
+        abort(403)
+    if submission['status'] != 'needs_revision':
+        abort(400)
+
+    code = request.form.get('code', '').strip()
+    description = request.form.get('description', '').strip()
+    test_notes = request.form.get('test_notes', '').strip()
+
+    if not code:
+        version = get_latest_version(submission_id)
+        return render_template('submissions/resubmit.html', submission=submission,
+                               version=version, errors=['Code is required'])
+
+    new_version_num = get_version_count(submission_id) + 1
+    create_version(submission_id, new_version_num, code, description, test_notes, profile.role)
+    update_submission_status(submission_id, 'submitted')
+
+    flash(f'Version {new_version_num} submitted')
+    return redirect(f'/submissions/{submission_id}')
 
 
 @submissions_bp.route('/<int:submission_id>/diff', methods=['GET'])

@@ -178,7 +178,7 @@ Side-by-side diff comparing original code to teacher's edits, or comparing two v
 
 ---
 
-## Task 11: Resubmit (New Version)
+## Task 11: Resubmit (New Version) ✅
 
 Student resubmits improved code after feedback.
 
