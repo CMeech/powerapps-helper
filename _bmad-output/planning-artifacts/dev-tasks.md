@@ -67,7 +67,7 @@ Single login page. User enters access code, server matches against env vars, gen
 
 ---
 
-## Task 4: Dashboard
+## Task 4: Dashboard ✅
 
 Landing page after login. Shows role-appropriate content.
 
