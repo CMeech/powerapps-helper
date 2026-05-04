@@ -51,5 +51,46 @@ def get_submissions(role=None):
     return rows
 
 
+def get_submission(submission_id):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    row = conn.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone()
+    conn.close()
+    return row
+
+
+def get_latest_version(submission_id):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    row = conn.execute(
+        "SELECT * FROM versions WHERE submission_id = ? ORDER BY version_num DESC LIMIT 1",
+        (submission_id,)
+    ).fetchone()
+    conn.close()
+    return row
+
+
+def get_annotations_for_version(version_id):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    rows = conn.execute(
+        "SELECT * FROM annotations WHERE version_id = ? ORDER BY line_number",
+        (version_id,)
+    ).fetchall()
+    conn.close()
+    return rows
+
+
+def get_remarks_for_submission(submission_id):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    rows = conn.execute(
+        "SELECT * FROM remarks WHERE submission_id = ? ORDER BY created_at DESC",
+        (submission_id,)
+    ).fetchall()
+    conn.close()
+    return rows
+
+
 def _dict_factory(cursor, row):
     return {col[0]: row[idx] for idx, col in enumerate(cursor.description)}

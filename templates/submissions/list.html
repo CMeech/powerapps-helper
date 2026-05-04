@@ -1,0 +1,39 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex justify-between items-center">
+        <h1 class="text-2xl font-bold">Submissions</h1>
+        <a href="/submissions/new" class="btn btn-primary">New Submission</a>
+    </div>
+
+    {% if submissions %}
+    <div class="space-y-3">
+        {% for s in submissions %}
+        <a href="/submissions/{{ s.id }}" class="card bg-base-100 shadow-sm hover:shadow-md transition block">
+            <div class="card-body p-4 flex-row justify-between items-center">
+                <div>
+                    <h2 class="font-semibold">{{ s.title }}</h2>
+                    <span class="text-sm text-base-content/50">{{ s.created_at }} · v{{ s.version_count }}</span>
+                </div>
+                {% if s.status == 'submitted' %}
+                <span class="badge badge-info">Submitted</span>
+                {% elif s.status == 'under_review' %}
+                <span class="badge badge-warning">Under Review</span>
+                {% elif s.status == 'needs_revision' %}
+                <span class="badge badge-error">Needs Revision</span>
+                {% elif s.status == 'approved' %}
+                <span class="badge badge-success">Approved</span>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-12 text-base-content/50">
+        <p>No submissions yet.</p>
+        <a href="/submissions/new" class="link link-primary">Create your first submission</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

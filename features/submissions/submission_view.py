@@ -1,8 +1,11 @@
-from flask import Blueprint, flash, render_template, request, redirect
+from flask import Blueprint, flash, render_template, request, redirect, abort
 from libs.auth.require_auth import require_auth
 from libs.context.user_context import get_user_profile
 from libs.security.rate_limit import limiter
-from features.submissions.submission_repository import create_submission, create_version, get_submissions
+from features.submissions.submission_repository import (
+    create_submission, create_version, get_submissions,
+    get_submission, get_latest_version, get_annotations_for_version, get_remarks_for_submission
+)
 
 submissions_bp = Blueprint('submissions', __name__)
 limiter.limit("60/minute")(submissions_bp)
@@ -14,6 +17,25 @@ def list_submissions():
     profile = get_user_profile()
     submissions = get_submissions(role=profile.role)
     return render_template('submissions/list.html', submissions=submissions)
+
+
+@submissions_bp.route('/<int:submission_id>', methods=['GET'])
+@require_auth
+def view(submission_id):
+    profile = get_user_profile()
+    submission = get_submission(submission_id)
+    if not submission:
+        abort(404)
+    if profile.role == 'student' and submission['role'] != 'student':
+        abort(403)
+
+    version = get_latest_version(submission_id)
+    annotations = get_annotations_for_version(version['id']) if version else []
+    remarks = get_remarks_for_submission(submission_id)
+
+    return render_template('submissions/detail.html',
+                           submission=submission, version=version,
+                           annotations=annotations, remarks=remarks)
 
 
 @submissions_bp.route('/new', methods=['GET'])

@@ -125,7 +125,7 @@ View all submissions with status badges.
 
 ---
 
-## Task 8: View Submission Detail
+## Task 8: View Submission Detail ✅
 
 View a single submission with code, context, and annotations.
 

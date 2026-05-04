@@ -1,0 +1,112 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold">{{ submission.title }}</h1>
+            <span class="text-sm text-base-content/50">{{ submission.created_at }} · Version {{ version.version_num }}</span>
+        </div>
+        <div class="flex gap-2 items-center">
+            {% if submission.status == 'submitted' %}
+            <span class="badge badge-info">Submitted</span>
+            {% elif submission.status == 'under_review' %}
+            <span class="badge badge-warning">Under Review</span>
+            {% elif submission.status == 'needs_revision' %}
+            <span class="badge badge-error">Needs Revision</span>
+            {% elif submission.status == 'approved' %}
+            <span class="badge badge-success">Approved</span>
+            {% endif %}
+
+            {% if g.user_profile.role == 'teacher' %}
+            <a href="/review/{{ submission.id }}" class="btn btn-primary btn-sm">Review</a>
+            {% endif %}
+
+            {% if g.user_profile.role == 'student' and submission.status == 'needs_revision' %}
+            <a href="/submissions/{{ submission.id }}/resubmit" class="btn btn-warning btn-sm">Resubmit</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Code -->
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold mb-2">Code</h2>
+            <div id="code-viewer" class="border border-base-300 rounded-lg overflow-hidden"></div>
+        </div>
+    </div>
+
+    <!-- Annotations -->
+    {% if annotations %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold mb-2">Annotations</h2>
+            <div class="space-y-2">
+                {% for a in annotations %}
+                <div class="flex gap-2 items-start border-l-4 pl-3 py-1
+                    {% if a.type == 'error' %}border-error{% elif a.type == 'warning' %}border-warning{% elif a.type == 'praise' %}border-success{% else %}border-info{% endif %}">
+                    <span class="badge badge-sm
+                        {% if a.type == 'error' %}badge-error{% elif a.type == 'warning' %}badge-warning{% elif a.type == 'praise' %}badge-success{% else %}badge-info{% endif %}">
+                        L{{ a.line_number }}
+                    </span>
+                    <span>{{ a.message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Description & Test Notes -->
+    {% if version.description %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold mb-2">Description</h2>
+            <p>{{ version.description }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if version.test_notes %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold mb-2">Test Notes</h2>
+            <p>{{ version.test_notes }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Remarks -->
+    {% if remarks %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold mb-2">Remarks</h2>
+            {% for r in remarks %}
+            <div class="border-l-4 border-base-300 pl-3 py-1 mb-2">
+                <p>{{ r.message }}</p>
+                <span class="text-xs text-base-content/50">{{ r.created_at }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <a href="/submissions/" class="btn btn-ghost">← Back to List</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script
+    nonce="{{ g.csp_nonce }}"
+    src="{{ url_for('static', filename='js/components/editor/editor.js') }}"
+></script>
+<script nonce="{{ g.csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function() {
+        var el = document.getElementById('code-viewer');
+        window.createEditor(el, {
+            content: {{ version.code | tojson }},
+            readOnly: true
+        });
+    });
+</script>
+{% endblock %}
