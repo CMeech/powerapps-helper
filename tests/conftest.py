@@ -1,12 +1,36 @@
+import os
 import pytest
 from app import create_app
+from features.db.db import get_connection
 
 
-@pytest.fixture()
+def apply_schema():
+    """Apply the migration SQL to the test database."""
+    migrations_dir = os.path.join(os.path.dirname(__file__), '..', 'db', 'migrations')
+    conn = get_connection()
+    for filename in sorted(os.listdir(migrations_dir)):
+        if filename.endswith('.sql'):
+            filepath = os.path.join(migrations_dir, filename)
+            with open(filepath) as f:
+                sql = f.read()
+            # Extract only the "migrate:up" portion
+            if '-- migrate:up' in sql:
+                up_sql = sql.split('-- migrate:up')[1]
+                if '-- migrate:down' in up_sql:
+                    up_sql = up_sql.split('-- migrate:down')[0]
+                conn.executescript(up_sql)
+    conn.close()
+
+
+@pytest.fixture(autouse=True)
 def app():
     app = create_app()
     app.config['TESTING'] = True
     app.config['WTF_CSRF_ENABLED'] = False
+
+    with app.app_context():
+        apply_schema()
+
     yield app
 
 

@@ -1,0 +1,33 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block content %}
+<div class="space-y-4">
+    <h1 class="text-2xl font-bold">CodeMirror Test</h1>
+    <div id="editor" class="border border-base-300 rounded-lg overflow-hidden"></div>
+    <p id="status" class="text-sm text-base-content/50">Loading editor...</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script
+    nonce="{{ g.csp_nonce }}"
+    src="{{ url_for('static', filename='js/components/editor/editor.js') }}"
+></script>
+<script nonce="{{ g.csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function() {
+        var el = document.getElementById('editor');
+        var status = document.getElementById('status');
+        try {
+            window.createEditor(el, {
+                content: '// PowerApps Helper\n// CodeMirror is working!\nSet(myVar, "hello world");',
+                onUpdate: function(value) {
+                    status.textContent = 'Characters: ' + value.length;
+                }
+            });
+            status.textContent = 'Editor loaded successfully';
+        } catch(e) {
+            status.textContent = 'Error: ' + e.message;
+        }
+    });
+</script>
+{% endblock %}

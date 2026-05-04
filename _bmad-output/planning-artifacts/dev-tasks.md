@@ -93,7 +93,7 @@ Create the submission/version/annotation/remarks tables via dbmate migration.
 
 ---
 
-## Task 6: Create Submission
+## Task 6: Create Submission ✅
 
 Student submits code with context using CodeMirror editor.
 

@@ -1,0 +1,67 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <h1 class="text-2xl font-bold">New Submission</h1>
+
+    {% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+            <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <form method="post" action="/submissions/" id="submission-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-control mb-4">
+            <label class="label"><span class="label-text">Title</span></label>
+            <input type="text" name="title" class="input input-bordered" value="{{ title or '' }}" required>
+        </div>
+
+        <div class="form-control mb-4">
+            <label class="label"><span class="label-text">Code</span></label>
+            <div id="code-editor" class="border border-base-300 rounded-lg overflow-hidden min-h-[200px]"></div>
+            <input type="hidden" name="code" id="code-input" value="{{ code or '' }}">
+        </div>
+
+        <div class="form-control mb-4">
+            <label class="label"><span class="label-text">Description (what does this code do?)</span></label>
+            <textarea name="description" class="textarea textarea-bordered" rows="3">{{ description or '' }}</textarea>
+        </div>
+
+        <div class="form-control mb-4">
+            <label class="label"><span class="label-text">Test Notes (how did you test it?)</span></label>
+            <textarea name="test_notes" class="textarea textarea-bordered" rows="3">{{ test_notes or '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit</button>
+        <a href="/submissions" class="btn btn-ghost">Cancel</a>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script
+    nonce="{{ g.csp_nonce }}"
+    src="{{ url_for('static', filename='js/components/editor/editor.js') }}"
+></script>
+<script nonce="{{ g.csp_nonce }}">
+    document.addEventListener('DOMContentLoaded', function() {
+        var el = document.getElementById('code-editor');
+        var hidden = document.getElementById('code-input');
+        var editor = window.createEditor(el, {
+            content: hidden.value,
+            onUpdate: function(value) {
+                hidden.value = value;
+            }
+        });
+        document.getElementById('submission-form').addEventListener('submit', function() {
+            hidden.value = editor.state.doc.toString();
+        });
+    });
+</script>
+{% endblock %}

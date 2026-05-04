@@ -1,6 +1,7 @@
 from features.actuator.health_view import health_bp
 from features.dashboard.dashboard_view import dashboard_bp
 from features.auth.auth_view import auth_bp
+from features.submissions.submission_view import submissions_bp
 from libs.logging.logging import logger
 from flask import Flask, redirect
 
@@ -10,6 +11,7 @@ def register_views(app: Flask):
         app.register_blueprint(dashboard_bp, url_prefix='/dashboard')
         app.register_blueprint(health_bp, url_prefix='/actuator')
         app.register_blueprint(auth_bp, url_prefix='/auth')
+        app.register_blueprint(submissions_bp, url_prefix='/submissions')
 
         @app.route('/')
         def index():
