@@ -15,7 +15,7 @@ def register_views(app: Flask):
         def index():
             return redirect('/dashboard')
 
-        # Temporary: test page for CodeMirror (remove after Task 2)
+        # TODO: Remove after confirming CodeMirror works in all contexts
         @app.route('/test/editor')
         def test_editor():
             from flask import render_template

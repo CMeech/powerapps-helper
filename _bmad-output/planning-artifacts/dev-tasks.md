@@ -34,6 +34,8 @@ After cloning film-zone as the starting point, remove all domain-specific code a
 
 ## Task 2: Project Setup (new dependencies + base template) ✅
 
+> **TODO:** Remove `/test/editor` route and `templates/test/` once CodeMirror is used in a real page.
+
 Add powerapps-helper-specific dependencies and set up the base UI.
 
 **Done when:**
@@ -46,7 +48,7 @@ Add powerapps-helper-specific dependencies and set up the base UI.
 
 ---
 
-## Task 3: Authentication (Access Code Login)
+## Task 3: Authentication (Access Code Login) ✅
 
 Single login page. User enters access code, server matches against env vars, generates token, stores profile in cache.
 
