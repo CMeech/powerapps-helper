@@ -92,5 +92,52 @@ def get_remarks_for_submission(submission_id):
     return rows
 
 
+def update_submission_status(submission_id, status):
+    conn = get_connection()
+    conn.execute(
+        "UPDATE submissions SET status = ?, updated_at = datetime('now') WHERE id = ?",
+        (status, submission_id)
+    )
+    conn.commit()
+    conn.close()
+
+
+def save_edited_code(version_id, edited_code):
+    conn = get_connection()
+    conn.execute(
+        "UPDATE versions SET edited_code = ? WHERE id = ?",
+        (edited_code, version_id)
+    )
+    conn.commit()
+    conn.close()
+
+
+def create_annotation(version_id, line_number, annotation_type, message):
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO annotations (version_id, line_number, type, message) VALUES (?, ?, ?, ?)",
+        (version_id, line_number, annotation_type, message)
+    )
+    conn.commit()
+    conn.close()
+
+
+def create_remark(submission_id, message):
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO remarks (submission_id, message) VALUES (?, ?)",
+        (submission_id, message)
+    )
+    conn.commit()
+    conn.close()
+
+
+def delete_annotations_for_version(version_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM annotations WHERE version_id = ?", (version_id,))
+    conn.commit()
+    conn.close()
+
+
 def _dict_factory(cursor, row):
     return {col[0]: row[idx] for idx, col in enumerate(cursor.description)}

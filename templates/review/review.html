@@ -1,0 +1,157 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <h1 class="text-2xl font-bold">Review: {{ submission.title }}</h1>
+
+    {% if version.description %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold">Student's Description</h2>
+            <p>{{ version.description }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if version.test_notes %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="font-semibold">Test Notes</h2>
+            <p>{{ version.test_notes }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="post" id="review-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="edited_code" id="edited-code-input" value="">
+        <input type="hidden" name="annotations" id="annotations-input" value="[]">
+
+        <!-- Code Editor -->
+        <div class="card bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="font-semibold">Code (editable)</h2>
+                    <span class="text-sm text-base-content/50">Click a line number to add an annotation</span>
+                </div>
+                <div id="code-editor" class="border border-base-300 rounded-lg overflow-hidden"></div>
+            </div>
+        </div>
+
+        <!-- Annotations List -->
+        <div class="card bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="font-semibold mb-2">Annotations</h2>
+                <div id="annotations-list" class="space-y-2"></div>
+                <button type="button" id="add-annotation-btn" class="btn btn-ghost btn-sm mt-2">+ Add Annotation</button>
+            </div>
+        </div>
+
+        <!-- Remarks -->
+        <div class="card bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="font-semibold mb-2">Overall Remarks</h2>
+                <textarea name="remarks" class="textarea textarea-bordered w-full" rows="3" placeholder="General feedback..."></textarea>
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="card bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="font-semibold mb-2">Status</h2>
+                <select name="status" class="select select-bordered w-full max-w-xs">
+                    <option value="submitted" {% if submission.status == 'submitted' %}selected{% endif %}>Submitted</option>
+                    <option value="under_review" {% if submission.status == 'under_review' %}selected{% endif %}>Under Review</option>
+                    <option value="needs_revision" {% if submission.status == 'needs_revision' %}selected{% endif %}>Needs Revision</option>
+                    <option value="approved" {% if submission.status == 'approved' %}selected{% endif %}>Approved</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Review</button>
+            <a href="/submissions/{{ submission.id }}" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script
+    nonce="{{ g.csp_nonce }}"
+    src="{{ url_for('static', filename='js/components/editor/editor.js') }}"
+></script>
+<script nonce="{{ g.csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function() {
+    var el = document.getElementById('code-editor');
+    var editedInput = document.getElementById('edited-code-input');
+    var annotationsInput = document.getElementById('annotations-input');
+    var annotationsList = document.getElementById('annotations-list');
+    var existingAnnotations = {{ annotations | tojson }};
+
+    var editor = window.createEditor(el, {
+        content: {{ version.code | tojson }},
+        onUpdate: function(value) {
+            editedInput.value = value;
+        }
+    });
+    editedInput.value = {{ version.code | tojson }};
+
+    // Annotation management
+    var annotations = existingAnnotations.map(function(a) {
+        return { line: a.line_number, type: a.type, message: a.message };
+    });
+
+    function renderAnnotations() {
+        annotationsList.innerHTML = '';
+        annotations.forEach(function(a, idx) {
+            var div = document.createElement('div');
+            div.className = 'flex gap-2 items-start border-l-4 border-info pl-3 py-1';
+            div.innerHTML =
+                '<input type="number" min="1" value="' + a.line + '" class="input input-bordered input-sm w-20" data-idx="' + idx + '" data-field="line">' +
+                '<select class="select select-bordered select-sm" data-idx="' + idx + '" data-field="type">' +
+                    '<option value="info"' + (a.type === 'info' ? ' selected' : '') + '>Info</option>' +
+                    '<option value="warning"' + (a.type === 'warning' ? ' selected' : '') + '>Warning</option>' +
+                    '<option value="error"' + (a.type === 'error' ? ' selected' : '') + '>Error</option>' +
+                    '<option value="praise"' + (a.type === 'praise' ? ' selected' : '') + '>Praise</option>' +
+                '</select>' +
+                '<input type="text" value="' + (a.message || '').replace(/"/g, '&quot;') + '" class="input input-bordered input-sm flex-1" placeholder="Message" data-idx="' + idx + '" data-field="message">' +
+                '<button type="button" class="btn btn-ghost btn-sm text-error" data-idx="' + idx + '" data-action="remove">✕</button>';
+            annotationsList.appendChild(div);
+        });
+    }
+
+    annotationsList.addEventListener('input', function(e) {
+        var idx = parseInt(e.target.dataset.idx);
+        var field = e.target.dataset.field;
+        if (field === 'line') annotations[idx].line = parseInt(e.target.value) || 1;
+        else if (field === 'type') annotations[idx].type = e.target.value;
+        else if (field === 'message') annotations[idx].message = e.target.value;
+    });
+
+    annotationsList.addEventListener('change', function(e) {
+        var idx = parseInt(e.target.dataset.idx);
+        var field = e.target.dataset.field;
+        if (field === 'type') annotations[idx].type = e.target.value;
+    });
+
+    annotationsList.addEventListener('click', function(e) {
+        if (e.target.dataset.action === 'remove') {
+            annotations.splice(parseInt(e.target.dataset.idx), 1);
+            renderAnnotations();
+        }
+    });
+
+    document.getElementById('add-annotation-btn').addEventListener('click', function() {
+        annotations.push({ line: 1, type: 'info', message: '' });
+        renderAnnotations();
+    });
+
+    document.getElementById('review-form').addEventListener('submit', function() {
+        annotationsInput.value = JSON.stringify(annotations);
+    });
+
+    renderAnnotations();
+});
+</script>
+{% endblock %}
