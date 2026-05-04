@@ -9,13 +9,13 @@ class EnvConfig:
     TEACHER_ACCESS_CODE = get_env_var("TEACHER_ACCESS_CODE", None)
 
     # Cache
-    CACHE_TYPE = get_env_var("CACHE_TYPE", "SimpleCache")
-    CACHE_DEFAULT_TIMEOUT = get_env_var("CACHE_DEFAULT_TIMEOUT", 600)
-    CACHE_REDIS_HOST = get_env_var("CACHE_REDIS_HOST", "localhost")
-    CACHE_REDIS_PORT = get_env_var("CACHE_REDIS_PORT", 6379)
-    CACHE_REDIS_DB = get_env_var("CACHE_REDIS_DB", 0)
-    CACHE_REDIS_PASSWORD = get_env_var("CACHE_REDIS_PASSWORD", None)
-    CACHE_REDIS_URL = get_env_var("CACHE_REDIS_URL", None)
+    CACHE_TYPE = get_env_var("PAH_CACHE_TYPE", "SimpleCache")
+    CACHE_DEFAULT_TIMEOUT = get_env_var("PAH_CACHE_DEFAULT_TIMEOUT", 600)
+    CACHE_REDIS_HOST = get_env_var("PAH_CACHE_REDIS_HOST", "localhost")
+    CACHE_REDIS_PORT = get_env_var("PAH_CACHE_REDIS_PORT", 6379)
+    CACHE_REDIS_DB = get_env_var("PAH_CACHE_REDIS_DB", 1)
+    CACHE_REDIS_PASSWORD = get_env_var("PAH_CACHE_REDIS_PASSWORD", None)
+    CACHE_REDIS_URL = get_env_var("PAH_CACHE_REDIS_URL", None)
 
     # Flask
     EXPLAIN_TEMPLATE_LOADING = get_env_var("EXPLAIN_TEMPLATE_LOADING", False)
