@@ -1,0 +1,43 @@
+{% extends "base-nav/base-nav.html" %}
+
+{% block styles %}
+<style nonce="{{ g.csp_nonce }}">
+    .diff-table { font-family: monospace; font-size: 13px; width: 100%; border-collapse: collapse; }
+    .diff-table td { padding: 2px 8px; white-space: pre-wrap; word-break: break-all; vertical-align: top; }
+    .diff-table .line-num { width: 40px; text-align: right; color: #888; user-select: none; border-right: 1px solid #ddd; }
+    .diff-table .removed { background-color: oklch(0.85 0.05 25); }
+    .diff-table .added { background-color: oklch(0.85 0.05 145); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-4">
+    <div class="flex justify-between items-center">
+        <h1 class="text-2xl font-bold">Diff: {{ submission.title }}</h1>
+        <a href="/submissions/{{ submission.id }}" class="btn btn-ghost btn-sm">← Back to Submission</a>
+    </div>
+
+    <div class="overflow-x-auto border border-base-300 rounded-lg">
+        <table class="diff-table">
+            <thead>
+                <tr class="bg-base-200">
+                    <th class="line-num"></th>
+                    <th class="text-left p-2">{{ left_label }}</th>
+                    <th class="line-num"></th>
+                    <th class="text-left p-2">{{ right_label }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in diff_lines %}
+                <tr>
+                    <td class="line-num {{ row.left_type }}">{{ row.left_num }}</td>
+                    <td class="{{ row.left_type }}">{{ row.left }}</td>
+                    <td class="line-num {{ row.right_type }}">{{ row.right_num }}</td>
+                    <td class="{{ row.right_type }}">{{ row.right }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

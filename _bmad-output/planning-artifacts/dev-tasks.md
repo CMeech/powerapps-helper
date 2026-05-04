@@ -161,7 +161,7 @@ Teacher reviews code, adds annotations, remarks, and updates status.
 
 ---
 
-## Task 10: Diff View
+## Task 10: Diff View ✅
 
 Side-by-side diff comparing original code to teacher's edits, or comparing two versions.
 

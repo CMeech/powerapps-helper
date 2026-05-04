@@ -70,6 +70,17 @@ def get_latest_version(submission_id):
     return row
 
 
+def get_version_by_num(submission_id, version_num):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    row = conn.execute(
+        "SELECT * FROM versions WHERE submission_id = ? AND version_num = ?",
+        (submission_id, version_num)
+    ).fetchone()
+    conn.close()
+    return row
+
+
 def get_annotations_for_version(version_id):
     conn = get_connection()
     conn.row_factory = _dict_factory
