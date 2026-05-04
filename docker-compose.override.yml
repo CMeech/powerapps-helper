@@ -1,0 +1,49 @@
+# Dev docker file, don't use in production scenarios or for testing prod scenarios
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      - NODE_ENV=development
+      - EXPLAIN_TEMPLATE_LOADING=False
+      - FLASK_ENV=development
+      - STUDENT_ACCESS_CODE=student123
+      - TEACHER_ACCESS_CODE=teacher123
+      - LOG_LEVEL=DEBUG
+      - FLASK_DEBUG=1
+    volumes:
+      - sqlite-data:/app/stats-data
+    develop:
+      watch:
+        - path: .
+          target: /app
+          action: sync
+          ignore:
+            - stats-data/
+            - __pycache__/
+  # Tailwind CSS and JS code needs to be bundled with hot reload
+  bundler:
+    tty: true
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./static/js:/app/static/js:rw
+      - ./static/css:/app/static/css:rw
+    develop:
+      watch:
+        - path: ./assets/js
+          target: /app/assets/js
+          action: sync
+        - path: ./assets/css
+          target: /app/assets/css
+          action: sync
+        - path: ./templates
+          target: /app/templates
+          action: sync
+    entrypoint: []
+    command: npm run watch-bundler
+    working_dir: /app

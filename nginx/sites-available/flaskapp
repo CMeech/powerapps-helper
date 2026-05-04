@@ -1,0 +1,52 @@
+server {
+    server_name YOUR_DOMAIN;
+
+    location = /static/js/alpine/alpine.js {
+        root /home/appuser/app;
+        expires 1d;
+        add_header Cache-Control "public";
+    }
+
+    location = /static/js/gsap/gsap.js {
+        root /home/appuser/app;
+        expires 1d;
+        add_header Cache-Control "public";
+    }
+
+    location = /static/css/tailwind.css {
+        root /home/appuser/app;
+        expires 1d;
+        add_header Cache-Control "public";
+    }
+
+    # Default: no caching for all other static files
+    location /static/ {
+        alias /home/appuser/app/static/;
+        expires off;
+        add_header Cache-Control "no-store";
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/YOUR_DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/YOUR_DOMAIN/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+}
+
+server {
+    if ($host = YOUR_DOMAIN) {
+        return 301 https://$host$request_uri;
+    }
+
+    listen 80;
+    server_name YOUR_DOMAIN;
+    return 404;
+}
