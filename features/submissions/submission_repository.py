@@ -171,5 +171,44 @@ def delete_annotations_for_version(version_id):
     conn.close()
 
 
+def archive_submission(submission_id):
+    conn = get_connection()
+    conn.execute("UPDATE submissions SET archived = 1, updated_at = datetime('now') WHERE id = ?", (submission_id,))
+    conn.commit()
+    conn.close()
+
+
+def unarchive_submission(submission_id):
+    conn = get_connection()
+    conn.execute("UPDATE submissions SET archived = 0, updated_at = datetime('now') WHERE id = ?", (submission_id,))
+    conn.commit()
+    conn.close()
+
+
+def get_archived_submissions(role=None):
+    conn = get_connection()
+    conn.row_factory = _dict_factory
+    if role == 'student':
+        rows = conn.execute("""
+            SELECT s.*, COUNT(v.id) as version_count
+            FROM submissions s
+            LEFT JOIN versions v ON v.submission_id = s.id
+            WHERE s.archived = 1 AND s.role = 'student'
+            GROUP BY s.id
+            ORDER BY s.updated_at DESC
+        """).fetchall()
+    else:
+        rows = conn.execute("""
+            SELECT s.*, COUNT(v.id) as version_count
+            FROM submissions s
+            LEFT JOIN versions v ON v.submission_id = s.id
+            WHERE s.archived = 1
+            GROUP BY s.id
+            ORDER BY s.updated_at DESC
+        """).fetchall()
+    conn.close()
+    return rows
+
+
 def _dict_factory(cursor, row):
     return {col[0]: row[idx] for idx, col in enumerate(cursor.description)}

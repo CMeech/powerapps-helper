@@ -7,32 +7,58 @@
         <a href="/submissions/new" class="btn btn-primary">New Submission</a>
     </div>
 
+    <!-- Tabs -->
+    <div role="tablist" class="tabs tabs-bordered">
+        <a role="tab" href="/submissions/" class="tab {% if tab == 'active' %}tab-active{% endif %}">Active</a>
+        <a role="tab" href="/submissions/?tab=archived" class="tab {% if tab == 'archived' %}tab-active{% endif %}">Archived</a>
+    </div>
+
     {% if submissions %}
     <div class="space-y-3">
         {% for s in submissions %}
-        <a href="/submissions/{{ s.id }}" class="card bg-base-100 shadow-sm hover:shadow-md transition block">
+        <div class="card bg-base-100 shadow-sm">
             <div class="card-body p-4 flex-row justify-between items-center">
-                <div>
+                <a href="/submissions/{{ s.id }}" class="flex-1">
                     <h2 class="font-semibold">{{ s.title }}</h2>
                     <span class="text-sm text-base-content/50">{{ s.created_at }} · v{{ s.version_count }}</span>
+                </a>
+                <div class="flex gap-2 items-center">
+                    {% if s.status == 'submitted' %}
+                    <span class="badge badge-info">Submitted</span>
+                    {% elif s.status == 'under_review' %}
+                    <span class="badge badge-warning">Under Review</span>
+                    {% elif s.status == 'needs_revision' %}
+                    <span class="badge badge-error">Needs Revision</span>
+                    {% elif s.status == 'approved' %}
+                    <span class="badge badge-success">Approved</span>
+                    {% endif %}
+
+                    {% if g.user_profile.role == 'teacher' and tab == 'active' and s.status == 'approved' %}
+                    <form method="post" action="/submissions/{{ s.id }}/archive" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-ghost btn-xs">Archive</button>
+                    </form>
+                    {% endif %}
+
+                    {% if g.user_profile.role == 'teacher' and tab == 'archived' %}
+                    <form method="post" action="/submissions/{{ s.id }}/unarchive" class="inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-ghost btn-xs">Unarchive</button>
+                    </form>
+                    {% endif %}
                 </div>
-                {% if s.status == 'submitted' %}
-                <span class="badge badge-info">Submitted</span>
-                {% elif s.status == 'under_review' %}
-                <span class="badge badge-warning">Under Review</span>
-                {% elif s.status == 'needs_revision' %}
-                <span class="badge badge-error">Needs Revision</span>
-                {% elif s.status == 'approved' %}
-                <span class="badge badge-success">Approved</span>
-                {% endif %}
             </div>
-        </a>
+        </div>
         {% endfor %}
     </div>
     {% else %}
     <div class="text-center py-12 text-base-content/50">
+        {% if tab == 'archived' %}
+        <p>No archived submissions.</p>
+        {% else %}
         <p>No submissions yet.</p>
         <a href="/submissions/new" class="link link-primary">Create your first submission</a>
+        {% endif %}
     </div>
     {% endif %}
 </div>

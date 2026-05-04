@@ -6,7 +6,7 @@ from features.submissions.submission_repository import (
     create_submission, create_version, get_submissions,
     get_submission, get_latest_version, get_version_by_num, get_version_count,
     get_all_versions, get_annotations_for_version, get_remarks_for_submission,
-    update_submission_status
+    update_submission_status, archive_submission, unarchive_submission, get_archived_submissions
 )
 
 submissions_bp = Blueprint('submissions', __name__)
@@ -17,8 +17,12 @@ limiter.limit("60/minute")(submissions_bp)
 @require_auth
 def list_submissions():
     profile = get_user_profile()
-    submissions = get_submissions(role=profile.role)
-    return render_template('submissions/list.html', submissions=submissions)
+    tab = request.args.get('tab', 'active')
+    if tab == 'archived':
+        submissions = get_archived_submissions(role=profile.role)
+    else:
+        submissions = get_submissions(role=profile.role)
+    return render_template('submissions/list.html', submissions=submissions, tab=tab)
 
 
 @submissions_bp.route('/<int:submission_id>', methods=['GET'])
@@ -197,3 +201,32 @@ def _generate_side_by_side(left_text, right_text):
                 result.append({'left_num': '', 'left': '', 'left_type': '',
                                'right_num': j+1, 'right': right_lines[j], 'right_type': 'added'})
     return result
+
+
+@submissions_bp.route('/<int:submission_id>/archive', methods=['POST'])
+@require_auth
+def archive(submission_id):
+    from libs.auth.require_auth import require_teacher
+    profile = get_user_profile()
+    if profile.role != 'teacher':
+        abort(403)
+    submission = get_submission(submission_id)
+    if not submission:
+        abort(404)
+    archive_submission(submission_id)
+    flash('Submission archived')
+    return redirect('/submissions/')
+
+
+@submissions_bp.route('/<int:submission_id>/unarchive', methods=['POST'])
+@require_auth
+def unarchive(submission_id):
+    profile = get_user_profile()
+    if profile.role != 'teacher':
+        abort(403)
+    submission = get_submission(submission_id)
+    if not submission:
+        abort(404)
+    unarchive_submission(submission_id)
+    flash('Submission unarchived')
+    return redirect('/submissions/?tab=archived')

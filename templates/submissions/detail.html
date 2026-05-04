@@ -36,6 +36,15 @@
         </div>
     </div>
 
+    {% if version.edited_code %}
+    <div class="card bg-base-100 shadow-sm">
+        <div class="card-body p-4 flex-row justify-between items-center">
+            <span class="font-semibold">Teacher made edits to this code</span>
+            <a href="/submissions/{{ submission.id }}/diff" class="btn btn-primary btn-sm">View Diff</a>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Annotations -->
     {% if annotations %}
     <div class="card bg-base-100 shadow-sm">
@@ -123,10 +132,6 @@
             </form>
         </div>
     </div>
-    {% endif %}
-
-    {% if version.edited_code %}
-    <a href="/submissions/{{ submission.id }}/diff" class="btn btn-ghost btn-sm">View Teacher's Edits (Diff)</a>
     {% endif %}
 
     <a href="/submissions/" class="btn btn-ghost">← Back to List</a>

@@ -205,7 +205,7 @@ View all versions of a submission and navigate between them.
 
 ---
 
-## Task 13: Archive & Unarchive
+## Task 13: Archive & Unarchive ✅
 
 Teacher can archive/unarchive submissions.
 

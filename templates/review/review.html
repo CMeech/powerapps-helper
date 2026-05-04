@@ -22,7 +22,7 @@
     </div>
     {% endif %}
 
-    <form method="post" id="review-form">
+    <form method="post" id="review-form" class="space-y-6">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="edited_code" id="edited-code-input" value="">
         <input type="hidden" name="annotations" id="annotations-input" value="[]">
@@ -96,6 +96,21 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     editedInput.value = {{ version.code | tojson }};
+
+    // Handle gutter (line number) clicks
+    el.addEventListener('click', function(e) {
+        var gutterEl = e.target.closest('.cm-gutterElement');
+        if (gutterEl && gutterEl.textContent.trim()) {
+            var lineNum = parseInt(gutterEl.textContent.trim());
+            if (!isNaN(lineNum)) {
+                annotations.push({ line: lineNum, type: 'info', message: '' });
+                renderAnnotations();
+                // Focus the new annotation's message input
+                var inputs = annotationsList.querySelectorAll('input[data-field="message"]');
+                if (inputs.length) inputs[inputs.length - 1].focus();
+            }
+        }
+    });
 
     // Annotation management
     var annotations = existingAnnotations.map(function(a) {
