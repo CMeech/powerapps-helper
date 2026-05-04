@@ -32,4 +32,4 @@ class EnvConfig:
 
     @property
     def DB_FILE(self):
-        return get_env_var("DB_FILE", "stats-data/app.db")
+        return get_env_var("DB_FILE", "stats-data/stats.db")

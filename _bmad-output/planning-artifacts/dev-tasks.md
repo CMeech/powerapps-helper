@@ -81,7 +81,7 @@ Landing page after login. Shows role-appropriate content.
 
 ---
 
-## Task 5: Database Schema
+## Task 5: Database Schema ✅
 
 Create the submission/version/annotation/remarks tables via dbmate migration.
 
