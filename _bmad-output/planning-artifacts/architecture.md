@@ -26,7 +26,7 @@ The development system does NOT have Python or Node installed locally. All devel
 # Development with hot reload (uses docker-compose.override.yml automatically)
 docker compose up --watch
 
-# Run unit tests
+# Run unit tests (entrypoint: [] in test compose bypasses entrypoint.sh)
 docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
 
 # Run DB migrations
@@ -105,7 +105,7 @@ This project is built on the proven architecture from [CMeech/film-zone](https:/
 | Backend | Flask 3.x + Gunicorn | Proven in film-zone, simple, Python |
 | Database | SQLite (via dbmate migrations) | Single file, no server, sufficient for 2 users |
 | Frontend JS | Alpine.JS (CSP build) | Lightweight reactivity, already in film-zone |
-| Code Editor | CodeMirror 6 (base + line numbers) | Real editor UX, no syntax highlighting needed |
+| Code Editor | CodeMirror 6 (`codemirror` meta-package) | Real editor UX, no syntax highlighting needed |
 | CSS | Tailwind 4 + DaisyUI 5 | Utility-first + component library, proven |
 | Build | esbuild + Tailwind CLI | Fast bundling, already configured |
 | Testing | pytest | Already in requirements.txt and docker-compose.test.yml |
@@ -143,16 +143,14 @@ No users table. Only domain tables:
 CREATE TABLE submissions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     role TEXT NOT NULL,  -- 'student' or 'teacher' (who submitted)
-    code TEXT NOT NULL,
-    description TEXT,
-    test_notes TEXT,
+    title TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'submitted',  -- submitted, under_review, needs_revision, approved
     archived INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- versions (immutable history)
+-- versions (immutable history, code lives here not on submissions)
 CREATE TABLE versions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     submission_id INTEGER NOT NULL REFERENCES submissions(id),
@@ -160,6 +158,7 @@ CREATE TABLE versions (
     code TEXT NOT NULL,
     description TEXT,
     test_notes TEXT,
+    edited_code TEXT,  -- teacher's corrected version (NULL if no edits)
     created_by TEXT NOT NULL,  -- 'student' or 'teacher'
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -183,7 +182,7 @@ CREATE TABLE remarks (
 );
 ```
 
-Migrations managed by dbmate in `db/migrations/`.
+Migrations managed by dbmate in `db/migrations/20260504010000_create_schema.sql`.
 
 ### API & Communication Patterns
 
@@ -199,10 +198,12 @@ Migrations managed by dbmate in `db/migrations/`.
 - **Templates**: Jinja2 with template inheritance (`base.html` → page templates)
 - **CSS**: Tailwind 4 + DaisyUI 5 components (buttons, cards, modals, alerts)
 - **JS**: Alpine.JS for interactivity, esbuild bundles from `assets/js/`
-- **Code editor**: CodeMirror 6 (base editor + line numbers, no language-specific syntax highlighting)
-  - Used for code submission (student editing) and code display (review view)
-  - Bundled via esbuild alongside Alpine.JS
-  - Read-only mode for review/display contexts
+- **Code editor**: CodeMirror 6 via the `codemirror` meta-package (avoids duplicate `@codemirror/state` instances)
+  - Import only from `codemirror` — do NOT import from `@codemirror/state` or `@codemirror/view` directly
+  - Uses `basicSetup` + `EditorView` constructor API (no `EditorState.create()`)
+  - Used for code submission (student editing) and code display (read-only in detail view)
+  - Bundled via esbuild as a separate entry point at `static/js/components/editor/editor.js`
+  - Exposes `window.createEditor(element, options)` for use in templates
 
 ---
 
@@ -212,21 +213,20 @@ Migrations managed by dbmate in `db/migrations/`.
 powerapps-helper/
 ├── app.py                           # Flask app factory
 ├── requirements.txt                 # Python dependencies
-├── package.json                     # Node deps (Tailwind, Alpine, esbuild)
-├── package-lock.json
+├── package.json                     # Node deps (Tailwind, Alpine, esbuild, CodeMirror)
 ├── esbuild.config.js                # JS bundler config
 ├── Dockerfile                       # Production image (multi-stage)
 ├── Dockerfile.dev                   # Dev image with hot reload
 ├── docker-compose.yml               # Production compose
 ├── docker-compose.override.yml      # Dev overrides (watch mode, bundler)
-├── docker-compose.test.yml          # Test runner
+├── docker-compose.test.yml          # Test runner (entrypoint: [] override)
 ├── docker-compose.dbmate.yml        # DB migration runner
 ├── .dockerignore
 ├── .gitignore
 │
 ├── config/
 │   ├── config.py                    # Config selector (dev/test/env)
-│   ├── env_config.py                # All env vars with defaults
+│   ├── env_config.py                # All env vars with defaults (PAH_ prefix for cache)
 │   ├── dev_config.py                # Dev overrides
 │   └── test_config.py               # Test overrides
 │
@@ -235,72 +235,93 @@ powerapps-helper/
 │   │   └── health_view.py           # GET /actuator/health
 │   ├── auth/
 │   │   ├── auth_view.py             # Login/logout routes
-│   │   └── auth_service.py          # Access code validation
+│   │   └── auth_service.py          # Access code validation + token generation
 │   ├── dashboard/
 │   │   └── dashboard_view.py        # GET /dashboard
 │   ├── db/
 │   │   └── db.py                    # SQLite connection helpers
 │   ├── submissions/
-│   │   ├── submission_view.py       # Submission CRUD routes
-│   │   └── submission_repository.py # DB queries
+│   │   ├── submission_view.py       # Submission CRUD + diff + resubmit + archive routes
+│   │   └── submission_repository.py # All DB queries (submissions, versions, annotations, remarks)
 │   ├── review/
-│   │   ├── review_view.py           # Review/annotation routes
-│   │   └── review_repository.py     # DB queries
+│   │   └── review_view.py           # Review/annotation routes (uses submission_repository)
 │   └── register_views.py            # Blueprint registration
 │
 ├── libs/
-│   ├── auth/                        # Auth decorators, session helpers
+│   ├── auth/                        # Auth decorators (require_auth, require_teacher), profile
 │   ├── cache/                       # Flask-Caching setup
-│   ├── context/                     # Request context (current user role)
-│   ├── hash/                        # Token generation (if needed)
+│   ├── context/                     # Request context (current user profile)
+│   ├── hash/                        # Token generation
 │   ├── init/
 │   │   └── init_app.py              # App setup orchestration
 │   ├── logging/                     # Structured logging
-│   ├── security/                    # Rate limiting, security headers
+│   ├── security/                    # Rate limiting, security headers, CSRF
 │   └── template/                    # Jinja2 filters
 │
 ├── templates/
-│   ├── base.html                    # Base layout (nav, DaisyUI theme)
+│   ├── base-nav/
+│   │   └── base-nav.html            # Base layout (nav, DaisyUI theme)
 │   ├── auth/
 │   │   └── login.html               # Access code login form
 │   ├── dashboard/
 │   │   └── dashboard.html           # Landing page after login
 │   ├── submissions/
-│   │   ├── list.html                # Submission list
-│   │   ├── detail.html              # Single submission view
-│   │   └── create.html              # New submission form
-│   └── review/
-│       ├── review.html              # Review interface
-│       └── diff.html                # Side-by-side diff view
+│   │   ├── list.html                # Submission list (active/archived tabs)
+│   │   ├── detail.html              # Single submission view + version history
+│   │   ├── create.html              # New submission form
+│   │   ├── resubmit.html            # Resubmit form (pre-filled)
+│   │   └── diff.html                # Side-by-side diff view
+│   ├── review/
+│   │   └── review.html              # Review interface (editable code + annotations)
+│   └── test/
+│       └── editor-test.html         # Temporary CodeMirror test page (TODO: remove)
 │
 ├── assets/
 │   ├── css/
 │   │   └── input.css                # Tailwind input (imports, custom)
 │   └── js/
 │       ├── app.js                   # Alpine.JS entry
-│       └── editor.js                # CodeMirror 6 setup (base + line numbers)
+│       └── components/
+│           └── editor/
+│               └── editor.js        # CodeMirror 6 setup (imports from 'codemirror' meta-package only)
 │
-├── static/                          # Built assets (generated, gitignored except prod)
+├── static/                          # Built assets (generated)
 │   ├── css/
 │   │   └── tailwind.css             # Built Tailwind output
 │   └── js/
-│       └── app.bundle.js            # Built JS bundle
+│       ├── alpine/                  # Built Alpine.JS
+│       ├── gsap/                    # Built GSAP
+│       └── components/
+│           └── editor/
+│               └── editor.js        # Built CodeMirror bundle
 │
 ├── db/
-│   └── migrations/                  # dbmate SQL migrations
-│       └── 001_create_schema.sql
+│   └── migrations/
+│       └── 20260504010000_create_schema.sql
 │
 ├── entrypoint/
-│   └── entrypoint.sh               # Docker entrypoint (runs migrations + gunicorn)
+│   └── entrypoint.sh               # Docker entrypoint (runs dbmate up + gunicorn/flask)
 │
 ├── nginx/                           # Nginx config for production
 │
 └── tests/
-    ├── conftest.py                  # pytest fixtures (app, client)
+    ├── conftest.py                  # pytest fixtures (app, client, schema apply, table cleanup)
     ├── actuator/
     │   └── test_health.py
-    └── auth/
-        └── test_auth.py
+    ├── auth/
+    │   └── test_auth.py
+    ├── dashboard/
+    │   └── test_dashboard.py
+    ├── submissions/
+    │   ├── test_create_submission.py
+    │   ├── test_list_submissions.py
+    │   ├── test_view_submission.py
+    │   ├── test_diff.py
+    │   ├── test_resubmit.py
+    │   ├── test_version_history.py
+    │   └── test_archive.py
+    └── review/
+        └── test_review.py
 ```
 
 ---
@@ -360,43 +381,67 @@ def teacher_required(f):
 
 ### Database Query Pattern
 
+All queries use context managers to prevent connection leaks, with `row_factory` for dict results:
+
 ```python
-from features.db.db import fetch_one, fetch_all, execute_modifying_query
+from features.db.db import get_connection
 
-def get_submission_by_id(submission_id):
-    return fetch_one("SELECT * FROM submissions WHERE id = ?", (submission_id,))
+def _dict_factory(cursor, row):
+    return {col[0]: row[idx] for idx, col in enumerate(cursor.description)}
 
-def list_submissions(archived=False):
-    return fetch_all(
-        "SELECT * FROM submissions WHERE archived = ? ORDER BY created_at DESC",
-        (1 if archived else 0,)
-    )
+def get_submission(submission_id):
+    with get_connection() as conn:
+        conn.row_factory = _dict_factory
+        return conn.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone()
+
+def create_submission(role, title):
+    with get_connection() as conn:
+        c = conn.cursor()
+        c.execute("INSERT INTO submissions (role, title) VALUES (?, ?)", (role, title))
+        conn.commit()
+        return c.lastrowid
 ```
+
+All repository functions live in `features/submissions/submission_repository.py` (shared by both submission and review views).
 
 ---
 
 ## Testing
 
-**Yes, the stack supports unit tests.** The film-zone project includes:
+**Yes, the stack supports unit tests.** The project includes:
 
 - `pytest==8.3.5` in requirements.txt
-- `tests/conftest.py` with Flask test client fixtures
-- `docker-compose.test.yml` to run tests in Docker:
+- `tests/conftest.py` with Flask test client fixtures, schema application, and table cleanup between tests
+- `docker-compose.test.yml` with `entrypoint: []` to bypass entrypoint.sh and run pytest directly:
 
 ```bash
 docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
 ```
 
+**conftest.py pattern:**
+- Creates app via `create_app()` from `app.py`
+- Applies migration SQL with `IF NOT EXISTS` (no dbmate in test)
+- Cleans all tables before each test (DELETE, not DROP)
+- Disables CSRF for test client
+
 Test structure mirrors features:
 ```
 tests/
-├── conftest.py          # app fixture, client fixture
+├── conftest.py
 ├── actuator/
 │   └── test_health.py
 ├── auth/
 │   └── test_auth.py
+├── dashboard/
+│   └── test_dashboard.py
 ├── submissions/
-│   └── test_submissions.py
+│   ├── test_create_submission.py
+│   ├── test_list_submissions.py
+│   ├── test_view_submission.py
+│   ├── test_diff.py
+│   ├── test_resubmit.py
+│   ├── test_version_history.py
+│   └── test_archive.py
 └── review/
     └── test_review.py
 ```
@@ -411,18 +456,25 @@ STUDENT_ACCESS_CODE=<shared-secret-for-student>
 TEACHER_ACCESS_CODE=<shared-secret-for-teacher>
 
 # Flask
-FLASK_SECRET_KEY=<random-session-key>
+FLASK_SECRET_KEY=<random-session-key>  # MUST be set in production (no safe default)
 FLASK_ENV=development|production
 FLASK_DEBUG=1|0
 
 # Database
-DB_FILE=stats-data/app.db
-DATABASE_URL=sqlite:stats-data/app.db
+DB_FILE=stats-data/stats.db
+DATABASE_URL=sqlite:stats-data/stats.db  # Used by dbmate
 
 # Session
 PERMANENT_SESSION_LIFETIME=86400  # 24 hours
 SESSION_COOKIE_SECURE=True        # production only
 SESSION_COOKIE_SAMESITE=Strict
+
+# Cache (PAH_ prefix to avoid collision with other apps on same VPS)
+PAH_CACHE_TYPE=SimpleCache|RedisCache
+PAH_CACHE_REDIS_HOST=localhost
+PAH_CACHE_REDIS_PORT=6379
+PAH_CACHE_REDIS_DB=1              # DB 1 to avoid collision (other app uses DB 0)
+PAH_CACHE_REDIS_PASSWORD=<optional>
 
 # Logging
 LOG_LEVEL=DEBUG|INFO
