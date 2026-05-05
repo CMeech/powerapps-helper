@@ -24,16 +24,16 @@
     <div class="flex flex-col bg-base-200 min-h-screen">
         <!-- Navbar -->
         <nav class="navbar bg-base-100 shadow-md sticky top-0 z-50">
-            <div class="flex-1 gap-4">
+            <div class="flex flex-1 gap-4 ml-2 items-center">
                 <a href="/dashboard" class="text-xl font-bold">PowerApps Helper</a>
                 {% if g.user_profile %}
-                <a href="/dashboard" class="btn btn-ghost btn-sm">Dashboard</a>
-                <a href="/submissions" class="btn btn-ghost btn-sm">Submissions</a>
+                <a href="/dashboard" class="btn btn-ghost">Dashboard</a>
+                <a href="/submissions" class="btn btn-ghost">Submissions</a>
                 {% endif %}
             </div>
             <div class="flex-none gap-2">
                 {% if g.user_profile %}
-                <span class="badge badge-ghost">{{ g.user_profile.role }}</span>
+                <span class="badge badge-ghost">{{ g.user_profile.role | capitalize }}</span>
                 <a href="/auth/logout" class="btn btn-ghost btn-sm">Logout</a>
                 {% endif %}
             </div>

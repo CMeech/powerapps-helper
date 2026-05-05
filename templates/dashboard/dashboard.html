@@ -3,7 +3,7 @@
 {% block content %}
 <div class="max-w-2xl mx-auto space-y-6">
     <h1 class="text-3xl font-bold">Dashboard</h1>
-    <p class="text-base-content/70">Welcome, {{ g.user_profile.role }}.</p>
+    <p class="text-base-content/70">Welcome, {{ g.user_profile.role | capitalize }}.</p>
 
     {% if g.user_profile.role == 'student' %}
     <div class="card bg-base-100 shadow-sm">
