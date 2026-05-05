@@ -1,5 +1,6 @@
 from flask import Blueprint, flash, render_template, request, redirect, session
 from libs.security.rate_limit import limiter
+from libs.cache.cache import remove_from_cache
 from features.auth.auth_service import authenticate
 
 auth_bp = Blueprint('auth', __name__)
@@ -23,5 +24,7 @@ def login():
 
 @auth_bp.route('/logout', methods=['GET'])
 def logout():
-    session.pop('auth_token', None)
+    token = session.pop('auth_token', None)
+    if token:
+        remove_from_cache(token)
     return redirect('/auth/login')

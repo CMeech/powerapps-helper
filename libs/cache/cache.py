@@ -16,7 +16,7 @@ def init_cache(app):
         app.config["CACHE_REDIS_PORT"] = config.CACHE_REDIS_PORT
         app.config["CACHE_REDIS_DB"] = config.CACHE_REDIS_DB
         if config.CACHE_REDIS_PASSWORD is not None:
-            app.config["CACHE_REDIS_PASSWORD"]: config.CACHE_REDIS_PASSWORD
+            app.config["CACHE_REDIS_PASSWORD"] = config.CACHE_REDIS_PASSWORD
     else:
         app.config['CACHE_TYPE'] = config.CACHE_TYPE
         app.config['CACHE_DEFAULT_TIMEOUT'] = config.CACHE_DEFAULT_TIMEOUT

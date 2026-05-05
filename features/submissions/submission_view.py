@@ -133,7 +133,6 @@ def resubmit(submission_id):
 @submissions_bp.route('/<int:submission_id>/diff', methods=['GET'])
 @require_auth
 def diff(submission_id):
-    import difflib
     profile = get_user_profile()
     submission = get_submission(submission_id)
     if not submission:
@@ -171,10 +170,10 @@ def diff(submission_id):
 
 def _generate_side_by_side(left_text, right_text):
     """Generate side-by-side diff data."""
-    import difflib
+    from difflib import SequenceMatcher
     left_lines = left_text.splitlines()
     right_lines = right_text.splitlines()
-    matcher = difflib.SequenceMatcher(None, left_lines, right_lines)
+    matcher = SequenceMatcher(None, left_lines, right_lines)
     result = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == 'equal':
@@ -206,7 +205,6 @@ def _generate_side_by_side(left_text, right_text):
 @submissions_bp.route('/<int:submission_id>/archive', methods=['POST'])
 @require_auth
 def archive(submission_id):
-    from libs.auth.require_auth import require_teacher
     profile = get_user_profile()
     if profile.role != 'teacher':
         abort(403)

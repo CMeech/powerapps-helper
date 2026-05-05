@@ -33,6 +33,8 @@ def save(submission_id):
 
     version = get_latest_version(submission_id)
     status = request.form.get('status', 'submitted')
+    if status not in ('submitted', 'under_review', 'needs_revision', 'approved'):
+        status = 'submitted'
     edited_code = request.form.get('edited_code', '').strip()
     remarks_text = request.form.get('remarks', '').strip()
     annotations_json = request.form.get('annotations', '[]')

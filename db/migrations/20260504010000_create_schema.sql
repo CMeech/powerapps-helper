@@ -1,4 +1,6 @@
 -- migrate:up
+DROP TABLE IF EXISTS user;
+
 CREATE TABLE IF NOT EXISTS submissions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     role TEXT NOT NULL,
