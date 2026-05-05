@@ -61,7 +61,7 @@ RUN chmod +x /entrypoint.sh
 
 # Use non-root user
 USER appuser
-EXPOSE 5000
+EXPOSE 5001
 
 # Run the app
 ENTRYPOINT ["/entrypoint.sh"]

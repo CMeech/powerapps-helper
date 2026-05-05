@@ -19,6 +19,7 @@ class EnvConfig:
 
     # Flask
     EXPLAIN_TEMPLATE_LOADING = get_env_var("EXPLAIN_TEMPLATE_LOADING", False)
+    FLASK_PORT = int(get_env_var("FLASK_PORT", 5001))
     FLASK_SECRET_KEY = get_env_var("FLASK_SECRET_KEY", "super_secret_session_key")
     LOG_LEVEL = get_env_var("LOG_LEVEL", "INFO").upper()
     MAX_BODY_SIZE = get_env_var("MAX_BODY_SIZE", 32 * 1024 * 1024)

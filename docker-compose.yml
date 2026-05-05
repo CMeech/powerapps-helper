@@ -4,14 +4,14 @@ services:
     build: .
     container_name: powerapps-helper
     ports:
-      - "60991:5000"
+      - "60991:5001"
     volumes:
       - sqlite-data:/app/stats-data
     environment:
       - FLASK_ENV=production
       - NODE_ENV=production
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/actuator/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:5001/actuator/health"]
       interval: 30s
       timeout: 10s
       retries: 3
