@@ -220,6 +220,50 @@ Teacher can archive/unarchive submissions.
 
 ---
 
+## Task 14: File Attachments ✅
+
+Students and teachers can attach screenshot files to submissions and reviews.
+
+**Done when:**
+
+### Schema
+- New DB migration `db/migrations/20260506010000_add_attachments.sql` creates `attachments` table:
+  ```sql
+  CREATE TABLE attachments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      version_id INTEGER NOT NULL REFERENCES versions(id),
+      filename TEXT NOT NULL,
+      file_path TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  ```
+
+### Backend
+- `features/attachments/attachment.py` — dataclass: `id`, `filename`, `file_path`, `version_id`
+- `features/attachments/attachment_repository.py` — CRUD: `create_attachment`, `get_attachments_for_version`, `delete_attachment`
+- File upload handling adapted from `features/resources/resource_view.py`:
+  - `UPLOAD_FOLDER` = `uploads/` directory at app root
+  - `ALLOWED_EXTENSIONS` = `{'png', 'jpg', 'jpeg', 'gif', 'webp'}`
+  - Files stored at `uploads/<version_id>/<secure_filename>`
+  - `allowed_file()` validates extension
+- `POST /submissions/` (create) — accepts `multipart/form-data`, saves uploaded files to new version
+- `POST /submissions/<id>/resubmit` — accepts `multipart/form-data`, saves uploaded files to new version
+- `POST /review/<id>` — accepts `multipart/form-data`, saves uploaded files to current version
+- `GET /attachments/<id>` — serves file via `send_file` (protected, access-checked against submission ownership)
+- Existing `submission_view.py` and `review_view.py` updated to handle file uploads in their POST handlers
+
+### Templates
+- `templates/submissions/create.html` — add file input (`multiple`, accept images) below test notes
+- `templates/submissions/resubmit.html` — add file input (`multiple`, accept images) below test notes
+- `templates/review/review.html` — add file input (`multiple`, accept images) in the review form
+- `templates/submissions/detail.html` — show "Attachments" card listing filenames for current version; each filename is a link to `/attachments/<id>` (opens in new tab for preview)
+- Forms updated to `enctype="multipart/form-data"`
+
+### Tests
+- `tests/attachments/test_attachments.py` covers: upload on create, upload on resubmit, upload on review, view attachment (access control), invalid file type rejected
+
+---
+
 ## Dependency Order
 
 ```
@@ -236,6 +280,7 @@ Task 1 (repo cleanup)
             → Task 11 (resubmit)
             → Task 12 (version history)
               → Task 13 (archive)
+              → Task 14 (file attachments)
 ```
 
-Tasks 6-13 all depend on schema (Task 5). Tasks 9-13 can be done in any order after Task 8 is complete.
+Tasks 6-13 all depend on schema (Task 5). Tasks 9-13 can be done in any order after Task 8 is complete. Task 14 depends on Tasks 6, 9, and 11 (create, review, resubmit).

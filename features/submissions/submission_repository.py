@@ -11,11 +11,13 @@ def create_submission(role, title):
 
 def create_version(submission_id, version_num, code, description, test_notes, created_by):
     with get_connection() as conn:
-        conn.execute(
+        c = conn.cursor()
+        c.execute(
             "INSERT INTO versions (submission_id, version_num, code, description, test_notes, created_by) VALUES (?, ?, ?, ?, ?, ?)",
             (submission_id, version_num, code, description, test_notes, created_by)
         )
         conn.commit()
+        return c.lastrowid
 
 
 def get_submissions(role=None):

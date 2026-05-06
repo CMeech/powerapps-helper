@@ -2,6 +2,7 @@ import json
 from flask import Blueprint, flash, render_template, request, redirect, abort
 from libs.auth.require_auth import require_teacher
 from libs.security.rate_limit import limiter
+from features.attachments.attachment_view import save_attachments
 from features.submissions.submission_repository import (
     get_submission, get_latest_version, get_annotations_for_version,
     update_submission_status, save_edited_code, create_annotation,
@@ -59,6 +60,11 @@ def save(submission_id):
     # Save remarks
     if remarks_text:
         create_remark(submission_id, remarks_text)
+
+    # Save attachments
+    files = request.files.getlist('attachments')
+    if files:
+        save_attachments(files, version['id'])
 
     flash('Review saved')
     return redirect('/submissions/')

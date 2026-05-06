@@ -22,7 +22,7 @@
     </div>
     {% endif %}
 
-    <form method="post" id="review-form" class="space-y-6">
+    <form method="post" id="review-form" class="space-y-6" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="edited_code" id="edited-code-input" value="">
         <input type="hidden" name="annotations" id="annotations-input" value="[]">
@@ -52,6 +52,14 @@
             <div class="card-body p-4">
                 <h2 class="font-semibold mb-2">Overall Remarks</h2>
                 <textarea name="remarks" class="textarea textarea-bordered w-full" rows="3" placeholder="General feedback..."></textarea>
+            </div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="card bg-base-100 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="font-semibold mb-2">Screenshots (optional)</h2>
+                <input type="file" name="attachments" multiple accept="image/*" class="file-input file-input-bordered w-full">
             </div>
         </div>
 

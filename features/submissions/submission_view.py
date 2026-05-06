@@ -2,6 +2,7 @@ from flask import Blueprint, flash, render_template, request, redirect, abort
 from libs.auth.require_auth import require_auth
 from libs.context.user_context import get_user_profile
 from libs.security.rate_limit import limiter
+from features.attachments.attachment_view import save_attachments
 from features.submissions.submission_repository import (
     create_submission, create_version, get_submissions,
     get_submission, get_latest_version, get_version_by_num, get_version_count,
@@ -47,9 +48,12 @@ def view(submission_id):
     annotations = get_annotations_for_version(version['id']) if version else []
     remarks = get_remarks_for_submission(submission_id)
 
+    from features.attachments.attachment_repository import get_attachments_for_version
+    attachments = get_attachments_for_version(version['id']) if version else []
+
     return render_template('submissions/detail.html',
                            submission=submission, version=version, versions=versions,
-                           annotations=annotations, remarks=remarks)
+                           annotations=annotations, remarks=remarks, attachments=attachments)
 
 
 @submissions_bp.route('/new', methods=['GET'])
@@ -78,7 +82,11 @@ def create():
 
     profile = get_user_profile()
     submission_id = create_submission(profile.role, title)
-    create_version(submission_id, 1, code, description, test_notes, profile.role)
+    version_id = create_version(submission_id, 1, code, description, test_notes, profile.role)
+
+    files = request.files.getlist('attachments')
+    if files:
+        save_attachments(files, version_id)
 
     flash('Submission created')
     return redirect('/submissions')
@@ -123,8 +131,12 @@ def resubmit(submission_id):
                                version=version, errors=['Code is required'])
 
     new_version_num = get_version_count(submission_id) + 1
-    create_version(submission_id, new_version_num, code, description, test_notes, profile.role)
+    version_id = create_version(submission_id, new_version_num, code, description, test_notes, profile.role)
     update_submission_status(submission_id, 'submitted')
+
+    files = request.files.getlist('attachments')
+    if files:
+        save_attachments(files, version_id)
 
     flash(f'Version {new_version_num} submitted')
     return redirect(f'/submissions/{submission_id}')

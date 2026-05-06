@@ -24,6 +24,7 @@ def apply_schema():
 def clean_tables():
     """Delete all data from tables."""
     conn = get_connection()
+    conn.execute("DELETE FROM attachments")
     conn.execute("DELETE FROM remarks")
     conn.execute("DELETE FROM annotations")
     conn.execute("DELETE FROM versions")

@@ -10,7 +10,7 @@
     </div>
     {% endif %}
 
-    <form method="post" id="resubmit-form">
+    <form method="post" id="resubmit-form" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-control mb-4">
@@ -27,6 +27,11 @@
         <div class="form-control mb-4">
             <label class="label"><span class="label-text">Test Notes</span></label>
             <textarea name="test_notes" class="textarea textarea-bordered" rows="3">{{ version.test_notes or '' }}</textarea>
+        </div>
+
+        <div class="form-control mb-4">
+            <label class="label"><span class="label-text">Screenshots (optional)</span></label>
+            <input type="file" name="attachments" multiple accept="image/*" class="file-input file-input-bordered w-full">
         </div>
 
         <button type="submit" class="btn btn-primary">Resubmit</button>
